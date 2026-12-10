@@ -38,10 +38,13 @@
 </div>
 <script>
 (() => {
-  const SALT = 'vlqFI+5I1sNtZNA1E3AsGg==', IV = 'RgFqqzvfDl02EbmV', ITER = 600000, STORE = 'maxum-play-key';
+  const STORE = 'maxum-play-key';
+  let SALT, IV, ITER;
   const u8 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const f = document.getElementById('f'), pw = document.getElementById('pw'), msg = document.getElementById('msg');
-  let data = fetch('./game.bin?v=RgFqqzvfDl').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+  const get = (u) => fetch(u, { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(r.status); return r; });
+  const meta = get('./meta.json?t=' + Date.now()).then((r) => r.json()).then((m) => { SALT = m.salt; IV = m.iv; ITER = m.iter; return m; });
+  let data = meta.then((m) => get('./game.bin?v=' + m.ver)).then((r) => r.arrayBuffer());
 
   async function decrypt(rawKey) {
     const key = await crypto.subtle.importKey('raw', rawKey, 'AES-GCM', false, ['decrypt']);
@@ -56,11 +59,13 @@
   const showForm = (m) => { f.classList.remove('hidden'); msg.textContent = m || ''; };
 
   if (!window.crypto || !crypto.subtle) { msg.textContent = '이 브라우저에서는 열 수 없어요. https 주소로 열어 주세요.'; return; }
-  const saved = localStorage.getItem(STORE);
-  if (saved) {
-    try { const s = JSON.parse(saved); if (s.salt === SALT) { decrypt(u8(s.key)).then(show, () => showForm()); } else showForm(); }
-    catch { showForm(); }
-  } else showForm();
+  meta.then(() => {
+    const saved = localStorage.getItem(STORE);
+    if (saved) {
+      try { const s = JSON.parse(saved); if (s.salt === SALT) { decrypt(u8(s.key)).then(show, () => showForm()); } else showForm(); }
+      catch { showForm(); }
+    } else showForm();
+  }, () => { msg.textContent = '게임 정보를 받지 못했어요. 새로고침해 주세요.'; });
 
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -75,7 +80,7 @@
       show(html);
     } catch (err) {
       msg.textContent = '게임 파일을 받지 못했어요. 새로고침해 주세요.';
-      data = fetch('./game.bin?v=__VER__').then((r) => r.arrayBuffer());
+      data = meta.then((m) => get('./game.bin?v=' + m.ver)).then((r) => r.arrayBuffer());
     }
   });
 })();
