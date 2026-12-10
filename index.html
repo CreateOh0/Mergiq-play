@@ -38,10 +38,10 @@
 </div>
 <script>
 (() => {
-  const SALT = 'vlqFI+5I1sNtZNA1E3AsGg==', IV = 'X3wpGwPas0gv/Zc4', ITER = 600000, STORE = 'maxum-play-key';
+  const SALT = 'vlqFI+5I1sNtZNA1E3AsGg==', IV = 'RgFqqzvfDl02EbmV', ITER = 600000, STORE = 'maxum-play-key';
   const u8 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const f = document.getElementById('f'), pw = document.getElementById('pw'), msg = document.getElementById('msg');
-  let data = fetch('./game.bin?v=X3wpGwPas0').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+  let data = fetch('./game.bin?v=RgFqqzvfDl').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
 
   async function decrypt(rawKey) {
     const key = await crypto.subtle.importKey('raw', rawKey, 'AES-GCM', false, ['decrypt']);
